@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: voice-agent-rag-backend
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    envVars:
+      - key: PORT
+        value: 8000
+      - key: APP_NAME
+        value: Voice Agent RAG
+      - key: VERSION
+        value: 1.0.0
+      - key: DEBUG
+        value: "False"
+      # Add your API keys in Render dashboard environment variables
+      # DEEPSEEK_API_KEY
+      # ASSEMBLYAI_API_KEY
+      # CHROMA_API_KEY
+      # CHROMA_TENANT
+      # CHROMA_DATABASE

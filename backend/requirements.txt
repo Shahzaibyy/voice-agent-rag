@@ -1,34 +1,28 @@
+# Core Framework
 fastapi==0.109.0
 uvicorn[standard]==0.27.0
 pydantic==2.5.3
 pydantic-settings==2.1.0
 
-# LLM Clients
-google-generativeai==0.3.2
-openai==1.10.0
+# LLM Client (DeepSeek)
 httpx==0.26.0
 
 # Embeddings & Vector Store
 sentence-transformers==2.3.1
-# chromadb==0.4.22
+chromadb==0.4.22
 numpy==1.26.3
 
 # Web Scraping
 beautifulsoup4==4.12.3
 lxml==5.1.0
 
-# Text-to-Speech (optional)
-google-cloud-texttospeech==2.16.0
+# Speech-to-Text
+assemblyai==0.28.0
 
 # Utilities
 python-multipart==0.0.6
-python-jose[cryptography]==3.3.0
 python-dotenv==1.0.0
-aiofiles==23.2.1
 
-# Testing
-pytest==7.4.4
-pytest-asyncio==0.23.3
-httpx==0.26.0
-
-chromadb
+# Frontend UI
+streamlit==1.28.1
+requests==2.31.0

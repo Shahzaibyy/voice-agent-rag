@@ -11,10 +11,10 @@ async def health_check(settings: Settings = Depends(get_settings)):
     """Health check endpoint"""
     
     services = {
-        "gemini": bool(settings.GEMINI_API_KEY),
         "deepseek": bool(settings.DEEPSEEK_API_KEY),
-        "kimi": bool(settings.KIMI_API_KEY),
-        "vector_store": True,  # Check if we can connect
+        "assemblyai": bool(settings.ASSEMBLYAI_API_KEY),
+        "chroma_cloud": settings.use_chroma_cloud,
+        "vector_store": True,
     }
     
     return HealthResponse(

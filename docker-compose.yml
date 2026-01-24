@@ -1,40 +1,69 @@
 # ==================== docker-compose.yml ====================
-version: '3.8'
-
 services:
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
     ports:
-      - "8000:8000"
+      - "8000:8000"  # FastAPI
+      - "8501:8501"  # Streamlit
+    env_file:
+      - backend/.env  # Primary: backend/.env
+      - .env  # Fallback: root .env (if backend/.env doesn't exist)
     environment:
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
-      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}
-      - KIMI_API_KEY=${KIMI_API_KEY}
-      - CHROMA_PERSIST_DIR=/app/data/vectorstore
+      # Frontend UI
+      - API_BASE_URL=http://localhost:8000/api/v1
+      # Application
+      - APP_NAME=${APP_NAME:-Voice Agent RAG}
+      - VERSION=${VERSION:-1.0.0}
+      - DEBUG=${DEBUG:-False}
+      # API Keys - LLM (read from .env file via env_file section above)
+      # LLM_PROVIDER: Which LLM to use (openai, deepseek, gemini, kimi, ollama)
+      # IMPORTANT: Ollama runs on localhost:11434 - must be accessible from backend container
+      - LLM_PROVIDER=ollama
+      - LLM_MODEL=mistral
+      - OPENAI_API_KEY=
+      - GEMINI_API_KEY=
+      - DEEPSEEK_API_KEY=
+      - KIMI_API_KEY=
+      # API Keys - Speech
+      - ASSEMBLYAI_API_KEY=${ASSEMBLYAI_API_KEY}
+      - GOOGLE_TTS_CREDENTIALS=${GOOGLE_TTS_CREDENTIALS:-}
+      # Vector Store - ChromaDB
+      - CHROMA_API_KEY=${CHROMA_API_KEY:-}
+      - CHROMA_TENANT=${CHROMA_TENANT:-}
+      - CHROMA_DATABASE=${CHROMA_DATABASE:-}
+      - CHROMA_PERSIST_DIR=${CHROMA_PERSIST_DIR:-/app/data/vectorstore}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
+      # RAG Configuration - Optimized for Cost & Performance
+      # TOP_K_RESULTS: Number of chunks to retrieve (reduced to 3 for minimal context)
+      # MAX_CONTEXT_TOKENS: Max tokens for context (~4,800 chars, reduced from 2000)
+      # MAX_CHUNK_LENGTH: Max chars per chunk (reduced from 500 for brevity)
+      - CHUNK_SIZE=${CHUNK_SIZE:-512}
+      - CHUNK_OVERLAP=${CHUNK_OVERLAP:-128}
+      - TOP_K_RESULTS=${TOP_K_RESULTS:-3}
+      - MAX_CONTEXT_TOKENS=${MAX_CONTEXT_TOKENS:-1200}
+      - MAX_CHUNK_LENGTH=${MAX_CHUNK_LENGTH:-400}
+      # LLM Configuration
+      - MAX_TOKENS=${MAX_TOKENS:-1024}
+      - TEMPERATURE=${TEMPERATURE:-0.7}
+      - REQUEST_TIMEOUT=${REQUEST_TIMEOUT:-30}
+      # CORS
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-["http://localhost:3000","http://localhost:5173","http://localhost:8501"]}
+      # Rate Limiting (Client-side throttling - prevents hitting API limits)
+      # For paid OpenAI: 50 RPM is safe for Tier 1, increase for higher tiers
+      # Min delay between requests prevents burst (0.05s = 20 requests/sec max)
+      - RATE_LIMIT_PER_MINUTE=${RATE_LIMIT_PER_MINUTE:-50}
+      - MIN_DELAY_BETWEEN_REQUESTS=${MIN_DELAY_BETWEEN_REQUESTS:-0.05}
     volumes:
       - ./data:/app/data
       - ./backend/app:/app/app
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+      - ./backend/streamlit_app.py:/app/streamlit_app.py
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health/"]
       interval: 30s
       timeout: 10s
       retries: 3
-
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    ports:
-      - "3000:3000"
-    environment:
-      - VITE_API_URL=http://localhost:8000/api/v1
-    depends_on:
-      - backend
-    volumes:
-      - ./frontend/src:/app/src
 
 volumes:
   vectorstore_data:

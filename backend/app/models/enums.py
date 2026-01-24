@@ -2,9 +2,11 @@
 from enum import Enum
 
 class LLMProvider(str, Enum):
+    OPENAI = "openai"
     GEMINI = "gemini"
     DEEPSEEK = "deepseek"
     KIMI = "kimi"
+    OLLAMA = "ollama"  # Local LLM
 
 class VectorStoreType(str, Enum):
     CHROMA = "chroma"

@@ -37,13 +37,48 @@ class DeepSeekClient(BaseLLMClient):
                     json=payload,
                     headers=headers
                 )
+                
+                # Handle specific HTTP errors with clear messages
+                if response.status_code == 402:
+                    error_msg = (
+                        "DeepSeek API returned 402 Payment Required. "
+                        "Your API key may have no credits or your account needs payment. "
+                        "Please check your DeepSeek account balance and billing status."
+                    )
+                    logger.error(error_msg)
+                    raise LLMException(error_msg, model="deepseek")
+                elif response.status_code == 401:
+                    error_msg = (
+                        "DeepSeek API returned 401 Unauthorized. "
+                        "Your API key may be invalid or expired. "
+                        "Please verify your DEEPSEEK_API_KEY in the environment variables."
+                    )
+                    logger.error(error_msg)
+                    raise LLMException(error_msg, model="deepseek")
+                elif response.status_code == 429:
+                    error_msg = (
+                        "DeepSeek API returned 429 Too Many Requests. "
+                        "Rate limit exceeded. Please wait before making more requests."
+                    )
+                    logger.error(error_msg)
+                    raise LLMException(error_msg, model="deepseek")
+                
                 response.raise_for_status()
                 
                 result = response.json()
                 return result['choices'][0]['message']['content']
                 
+        except httpx.HTTPStatusError as e:
+            error_msg = f"DeepSeek API HTTP error {e.response.status_code}: {str(e)}"
+            logger.error(error_msg)
+            raise LLMException(error_msg, model="deepseek")
+        except httpx.RequestError as e:
+            error_msg = f"DeepSeek API request failed: {str(e)}. Please check your internet connection."
+            logger.error(error_msg)
+            raise LLMException(error_msg, model="deepseek")
         except Exception as e:
-            logger.error(f"DeepSeek API error: {e}")
-            raise LLMException(f"DeepSeek generation failed: {str(e)}", model="deepseek")
+            error_msg = f"DeepSeek API error: {str(e)}"
+            logger.error(error_msg)
+            raise LLMException(error_msg, model="deepseek")
 
 
